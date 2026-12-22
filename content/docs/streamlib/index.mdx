@@ -1,0 +1,49 @@
+---
+title: Streamlib – znalostní báze
+description: Centrální dokumentace architektury CUMIO a UNIovio.
+---
+
+# Streamlib – znalostní báze
+
+Tato sekce je centrálním technickým zdrojem pravdy pro propojení projektů **CUMIO** a **UNIovio**. Obsahuje architekturu, kontrakty, bezpečnostní pravidla, implementační plán a chronologický deník rozhodnutí.
+
+## Projekty
+
+- [CUMIO](https://github.com/akcizur/cumio) – webová platforma, účty, databáze, katalogy, EPG a media gateway.
+- [UNIovio](https://github.com/akcizur/uniovio) – nativní klient pro TV, zejména Samsung Tizen 5.0.
+- [Docs](https://github.com/akcizur/docs) – tato dokumentační základna.
+
+## Stav dokumentace
+
+| Oblast | Stav |
+|---|---|
+| Audit repozitářů a CI | Provedeno na veřejných zdrojích |
+| Cílová architektura | Navržena |
+| Device Authorization | Návrh, neimplementováno |
+| Verze TV API | Návrh, neimplementováno |
+| UNIovio provider adapter | Neimplementováno |
+| Playback integrace na Samsung TV | Vyžaduje ověření na zařízení |
+| TPK40 CI baseline | Nutno doplnit a ověřit |
+
+> **Důležité:** Dokumentace rozlišuje ověřené skutečnosti, návrhy a otevřené otázky. Návrh API není existující implementace. Úspěšný CI běh jednoho projektu není důkazem funkční integrace s televizorem.
+
+## Navigace
+
+- [Architektura a hranice systémů](architecture)
+- [CUMIO – současný stav](cumio)
+- [UNIovio – současný stav](uniovio)
+- [Přihlášení TV zařízení](device-auth)
+- [Playback a media gateway](playback)
+- [TV API kontrakt](api-contract)
+- [Bezpečnostní model](security)
+- [Testovací strategie](testing)
+- [Deník rozhodnutí](decisions)
+
+## Pravidla údržby
+
+1. Každé technické tvrzení musí být označeno jako ověřené, navržené nebo neověřené.
+2. Každá změna kontraktu musí aktualizovat API dokumentaci a testovací scénáře.
+3. Každé rozhodnutí s dlouhodobým dopadem patří do [deníku](decisions).
+4. Nepřepisovat existující Nuvio/Stremio účty ani addon systém.
+5. Nepublikovat provider credentials, tokeny, lokální secrets ani osobní údaje.
+6. Změny v repozitářích provádět odděleně od dokumentace a propojit je odkazy na commit/PR.

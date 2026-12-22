@@ -1,0 +1,53 @@
+---
+title: CUMIO – audit a implementační základ
+description: Aktuální backend, web API, databáze a media gateway.
+---
+
+# CUMIO – audit a implementační základ
+
+Repozitář: [akcizur/cumio](https://github.com/akcizur/cumio)
+
+## Ověřený stav při auditu
+
+- Kotlin Multiplatform aplikace a samostatná Next.js/React/TypeScript webová aplikace v `web/`.
+- PostgreSQL a Docker Compose pro webovou platformu.
+- Web API pokrývá auth, channels, guide, catalogue, library, playback session/stream, watch progress a správu zdrojů.
+- M3U/Xtream zdroje, XMLTV EPG, Xtream VOD katalog, HLS/MPEG-TS/file playback.
+- Provider secrets jsou ukládány šifrovaně AES-256-GCM.
+- Provider fetch implementuje DNS/IP ochrany, validaci redirectů, allowlist portů, limity a timeouty.
+- Web session používá cookie `nmctv_session`, opaque token a hash uložený v DB.
+- Playback stream route je Node runtime a má limit trvání; dlouhé streamy vyžadují persistentní Node hosting.
+- README uvádí omezení: DRM, MFA, OAuth, email verification/recovery, billing a veřejný hosted SaaS nejsou hotové.
+
+## CI
+
+Audit zaznamenal úspěšný workflow run [50557826523](https://github.com/akcizur/cumio/actions/runs/50557826523) z 20. 12. 2026. Web job prošel migracemi, testy provider adres, i18n, typecheckem, buildem a auth smoke testem. Desktop job prošel EPG/player testy a Kotlin desktop kompilací.
+
+**Rozsah důkazu:** tento běh ověřuje uvedené CI úlohy. Neověřuje UNIovio integraci, Tizen build ani přehrávání na Samsung UE50RU7092.
+
+## Relevantní API současného webu
+
+- `/api/auth/*`
+- `/api/channels` a `/api/channels/summary`
+- `/api/guide`
+- `/api/catalogue` a `/api/catalogue/[mediaItemId]/episodes`
+- `/api/library`
+- `/api/playback/session`
+- `/api/playback/stream`
+- `/api/watch-progress/*`
+- `/api/sources/*`
+
+Tyto existující endpointy nejsou automaticky TV API. TV klient potřebuje samostatnou bearer-device autentizaci a explicitní kontrakty.
+
+## Implementační úkoly
+
+1. Přidat device authorization tabulky, migrace a service vrstvu.
+2. Přidat samostatné `/api/v1/tv/*` endpointy.
+3. Nechat stávající web cookie flow beze změny.
+4. Přidat OpenAPI 3.1 a JSON Schema kontrakty.
+5. Doplnit integrační testy device auth, scopes, revokace a playback autorizace.
+6. Oddělit nasazení webu/API od dlouhého media gateway provozu, pokud limity hostingu nevyhovují.
+
+## Hosting
+
+Vercel může být vhodný pro web frontend a běžné API požadavky. Pro dlouhé streamy a HLS proxy je bezpečnější persistentní Node.js proces nebo samostatná media gateway. Rozhodnutí musí vycházet z naměřeného chování a limitů konkrétního hostingu, nikoliv jen z toho, že route umí vracet streaming response.

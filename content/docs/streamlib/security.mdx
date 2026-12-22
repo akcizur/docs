@@ -1,0 +1,53 @@
+---
+title: Bezpečnostní model
+description: Hranice důvěry, tokeny, SSRF a ochrana provider tajemství.
+---
+
+# Bezpečnostní model
+
+## Hranice důvěry
+
+- TV je veřejný klient a jeho úložiště nelze považovat za důvěryhodné.
+- CUMIO backend je jediným místem, které zná provider credentials a origin stream URL.
+- Web cookie session a TV device token jsou dva oddělené mechanismy.
+- Media gateway musí ověřovat oprávnění a expiraci při každém relevantním přístupu.
+
+## Provider fetch / SSRF
+
+CUMIO již podle README používá ochrany proti private, loopback, link-local a reserved IP adresám, DNS pinning veřejných IP, revalidaci redirectů, allowlist portů, timeouty a limity odpovědí.
+
+Tato ochrana je důležitá, ale nenahrazuje síťovou egress policy. Produkční nasazení má navíc omezit odchozí síťový provoz na potřebné cíle a monitorovat anomálie.
+
+## Tokeny
+
+- Tokeny generovat kryptograficky bezpečně.
+- Ukládat pouze hash, pokud není nutné token znovu zobrazit.
+- Rotovat refresh tokeny a detekovat reuse.
+- Omezit scopes, zařízení a dobu platnosti.
+- Odvolání zařízení musí zablokovat další obnovu tokenu.
+- Nikdy nevkládat dlouhodobé tokeny do query stringů, logů, crash reportů nebo analytiky.
+
+## Playback URL
+
+Podepsaná URL je bearer secret. Pokud je nutná kvůli omezením TV Playeru, musí být krátkodobá, omezená na konkrétní session a resource, ideálně bez možnosti přístupu k jiným prostředkům. HLS child URI musí mít stejnou nebo kratší expiraci.
+
+## Data a logy
+
+- Nikdy neposílat provider credentials do UNIovio.
+- Nezapisovat access/refresh tokeny, Authorization headers ani celé podepsané URL do logů.
+- Diagnostika má obsahovat pouze nezbytné anonymizované technické údaje.
+- Zálohy DB a secrets musí být šifrované a přístup omezený.
+- Nezveřejňovat testovací účty ani reálné playlisty.
+
+## Bezpečnostní checklist
+
+- [ ] Rate limit device authorize, token a refresh.
+- [ ] Jednorázové user code a device code.
+- [ ] Ověření expirace a polling intervalů.
+- [ ] Ochrana proti brute-force user code.
+- [ ] Refresh token rotation + reuse detection.
+- [ ] Revokace zařízení a token family.
+- [ ] Scopes a membership check u playback.
+- [ ] HLS child resource authorization.
+- [ ] SSRF a redirect testy.
+- [ ] Redakce secrets v logách a chybových hlášeních.

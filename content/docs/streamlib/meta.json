@@ -1,0 +1,5 @@
+{
+  "title": "Streamlib",
+  "description": "Technická znalostní báze projektu CUMIO × UNIovio",
+  "pages": ["index", "architecture", "cumio", "uniovio", "device-auth", "playback", "api-contract", "security", "testing", "decisions"]
+}

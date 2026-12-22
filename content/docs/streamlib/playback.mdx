@@ -1,0 +1,54 @@
+---
+title: Playback a media gateway
+description: Bezpečný přenos HLS a streamů z CUMIO na starší Samsung TV.
+---
+
+# Playback a media gateway
+
+## Současný základ CUMIO
+
+Webová implementace obsahuje playback session a stream route. Playback token současného webového toku obsahuje user/resource informace, URL a expiraci; route ověřuje uživatele a znovu kontroluje přístup k prostředku. HLS playlisty se přepisují a podporují se Range požadavky.
+
+Tento webový tok používá cookie session. Nativní TV klient jej nemůže bezpečně nahradit sdílením browser cookie. Pro TV je potřeba samostatná device autorizace.
+
+## Cílový tok
+
+1. TV zavolá TV playback-session endpoint s bearer device tokenem.
+2. CUMIO ověří zařízení, scope a přístup k požadovanému kanálu nebo médiu.
+3. CUMIO vytvoří krátkodobou playback session.
+4. TV dostane pouze autorizovaný gateway URL a případné krátkodobé playback credentials.
+5. Gateway přeposílá manifesty, segmenty a klíče, zachovává Range a přepisuje HLS URI.
+6. Každý požadavek je omezen expirací a oprávněním.
+7. Po skončení nebo odvolání session přístup zanikne.
+
+## Kritická neznámá: HLS headers na Samsung Playeru
+
+C vrstva předává hostu URL i headers přes callback. Tizen host má metodu `Abrir(url, cab)`. Při auditu nebylo potvrzeno, zda Samsung `Tizen.Multimedia.Player` přidá custom headers nejen k master playlistu, ale také ke všem variant playlistům, segmentům a key requests.
+
+To je P0 integrační riziko.
+
+### Rozhodovací větev
+
+- **Pokud Player propaguje headers do všech HLS requestů:** používat krátkodobý bearer header a nepřenášet dlouhodobé tokeny v URL.
+- **Pokud Player headers do child requestů nepropaguje:** použít krátkodobé podepsané URL pro manifest, varianty, segmenty a klíče, případně jiný kompatibilní gateway mechanismus.
+- **V obou případech:** tokeny musí mít krátkou expiraci, minimální scope a možnost revokace. Provider URL a credentials nikdy neposílat TV.
+
+## Testovací matice
+
+- HLS master playlist;
+- variant playlist;
+- segmenty MPEG-TS/fMP4;
+- AES key request, pokud je relevantní;
+- HTTP Range a seek;
+- redirect a expired session;
+- výpadek sítě a reconnect;
+- dlouhé přehrávání;
+- změna kanálu a zrušení předchozího requestu.
+
+## Hosting
+
+Media gateway vyžaduje dlouho běžící Node runtime. Vercel Functions mají limity délky běhu a proxy; nejsou výchozí volbou pro dlouhé živé streamy. Preferovat Docker/VPS nebo oddělený persistentní media service. Vercel lze případně využít pro frontend a běžné API.
+
+## Měření
+
+Zaznamenávat pouze technické metriky: latenci, status, typ požadavku, velikost, retry count a anonymizované identifikátory. Nikdy nelogovat provider credentials, tokeny, celé podepsané URL ani osobní seznamy.

@@ -1,0 +1,56 @@
+---
+title: UNIovio – audit TV klienta
+description: Nativní Legacy klient, Tizen 5.0 a integrační body.
+---
+
+# UNIovio – audit TV klienta
+
+Repozitář: [akcizur/uniovio](https://github.com/akcizur/uniovio)
+
+## Cílové zařízení
+
+- Samsung UE50RU7092 / UE50RU7092UXXH
+- modelový rok 2019
+- Tizen 5.0
+- cílový balíček: nativní `NuvioTpk40`
+
+Pro tento televizor nepoužívat WebAssembly `.wgt`, které README uvádí pro Tizen 5.5+. TPK40 je nativní C/SDL2/GLES2 cesta.
+
+## Ověřený stav
+
+- Repo je veřejný fork pod GPL-3.0 a zachovává upstream kontext.
+- Native Legacy import byl zaznamenán v commitu `c04663ddc256f6fe9a023f250237c4165130f222`.
+- Import workflow proběhl úspěšně, ale šlo o import upstream zdrojů, nikoliv o důkaz kompletního TV buildu.
+- README uvádí podporu nativního TPK pro Tizen 4.0–5.5 a doporučuje TPK40 pro starší Samsung TV.
+- Síťový wrapper `src/rede.h` podporuje HTTP metody, TLS ověřování, timeouty, limity dat, redirect policy a cancellation/job systém.
+- Video adapter `src/video_tpk.c` předává host callbacku URL i HTTP headers.
+- Tizen host implementuje callback v `tizen-tpk/Video.cs`; kompletní propagace hlaviček do všech HLS subrequestů nebyla při auditu potvrzena.
+
+## TPK40 technická omezení
+
+Repozitář obsahuje speciální legacy build pravidla:
+
+- `tools/tpk.sh` je hlavní build cesta.
+- TPK40 runtime používá Tizen TVGLApplication a 32bit ARM.
+- Na TV 2018–2020 je blokováno běžné `dlopen` načítání sdílených knihoven z app folderu; projekt používá načtení do paměti přes `memfd_create` a fallback ELF loader.
+- ELF loader podporuje jen vybrané relokace. TLS relokace a PT_TLS nejsou podporovány.
+- Legacy knihovna vyžaduje `-DNV_TPK40`, nepoužívat compiler TLS a zajistit DT_HASH.
+
+## Integrační body pro CUMIO
+
+1. Přidat samostatný CUMIO provider adapter vedle stávajících zdrojů.
+2. Použít `rede_pedir` pro HTTPS API komunikaci.
+3. Ukládat device token bezpečně v rámci možností Tizen runtime; neukládat jej do logů.
+4. Převést CUMIO metadata na interní modely UNIovio bez destruktivních změn.
+5. Předat playback URL a headers do stávajícího video hostu.
+6. Zachovat lokální cache a možnost startu při výpadku sítě.
+
+## Neověřené body
+
+- Úplný TPK40 build na současném main.
+- Tizen 5.0 build a instalace na přesném UE50RU7092.
+- DNS, TLS, SNI a CA řetězce na skutečném TV firmware.
+- Chování Playeru při custom headers u HLS manifestů, segmentů a klíčů.
+- Stabilita refresh tokenu a obnovení session po restartu TV.
+
+Tyto body musí mít konkrétní testovací důkazy. Desktop UI preview není náhradou reálného testu TV.
