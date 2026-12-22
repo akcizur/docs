@@ -1,0 +1,68 @@
+---
+title: Architektura systému
+description: Rozdělení odpovědností mezi CUMIO, UNIovio a TV runtime.
+---
+
+# Architektura systému
+
+## Základní princip
+
+CUMIO a UNIovio zůstávají samostatné aplikace. Integrace probíhá přes verzované HTTP API a stabilní JSON kontrakty. Neslučovat repozitáře, runtime ani jejich release cykly.
+
+```mermaid
+flowchart LR
+  TV[Samsung TV / UNIovio] -->|HTTPS + device token| API[CUMIO TV API]
+  API --> AUTH[Device Auth]
+  API --> DB[(PostgreSQL)]
+  API --> GW[Media Gateway]
+  GW --> SRC[M3U / Xtream / HLS providers]
+  WEB[CUMIO Web] -->|cookie session| API
+  WEB --> DB
+```
+
+## Odpovědnosti
+
+### CUMIO
+
+- uživatelské účty a webové session;
+- správa M3U/Xtream zdrojů a jejich tajemství;
+- normalizace kanálů, katalogů a EPG;
+- osobní knihovna a watch progress;
+- autorizace zařízení;
+- playback sessions a proxy/media gateway;
+- verzované TV API.
+
+### UNIovio
+
+- nativní UI a ovládání televizním ovladačem;
+- lokální cache a rychlý start;
+- existující Nuvio/Stremio addon integrace;
+- CUMIO provider adapter jako další zdroj obsahu;
+- předání URL a hlaviček TV video hostu;
+- lokální profilová nastavení a kompatibilita se staršími TV.
+
+## Datové hranice
+
+- Provider URL a přístupové údaje zůstávají v CUMIO.
+- UNIovio obdrží pouze metadata a autorizovaný playback výstup.
+- CUMIO účet se propojuje explicitním přihlášením zařízení; nesmí dojít k tiché migraci identity.
+- Existující Nuvio účty, profily, addony a nastavení zůstávají zachovány.
+- TV klient nesmí potřebovat PostgreSQL ani přímý přístup k providerům.
+
+## Provozní rozdělení
+
+| Komponenta | Preferované prostředí | Poznámka |
+|---|---|---|
+| CUMIO Web | statický/edge frontend nebo Node hosting | podle skutečného nasazení |
+| CUMIO API | dlouho běžící Node.js runtime | autentizace, katalogy, session |
+| Media gateway | Docker/VPS nebo jiný persistent Node runtime | dlouhé streamy a HLS proxy |
+| UNIovio | nativní TPK40 | cílový Samsung Tizen 5.0 |
+| Docs | GitHub Pages | dokumentace, nikoliv backend |
+
+## Zakázané zkratky
+
+- Neslučovat kódové základny do jednoho monolitu.
+- Neodstraňovat ochranu same-origin z webových cookie endpointů kvůli TV.
+- Nepředávat TV provider credentials.
+- Nezaměňovat TPK40 za WebAssembly WGT. Pro Tizen 5.0 je cílová cesta nativní TPK40.
+- Nepovažovat desktop preview za důkaz funkčnosti video pipeline na TV.
