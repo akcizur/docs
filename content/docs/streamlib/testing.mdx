@@ -1,0 +1,60 @@
+---
+title: Testovací strategie a stav ověření
+description: Test pyramid, hardwarové testy a evidenční pravidla.
+---
+
+# Testovací strategie a stav ověření
+
+## Co je doloženo
+
+### CUMIO
+
+- GitHub Actions run [50557826523](https://github.com/akcizur/cumio/actions/runs/50557826523) proběhl úspěšně 20. 12. 2026.
+- Web: DB migrations, provider address policy tests, i18n tests, TypeScript, production build a auth smoke.
+- Desktop: EPG/player testy a Kotlin desktop compile.
+
+### UNIovio
+
+- Import Native Legacy workflow proběhl úspěšně.
+- Import upstream zdrojů není totéž co kompletní TPK40 build.
+- Audit nezaznamenal ověřený TPK40 build CI pro současný main.
+
+## Co doloženo není
+
+- Funkční CUMIO pairing na TV.
+- Kompletní TPK40 build a instalace na UE50RU7092.
+- TLS/DNS/SNI na skutečném firmware.
+- HLS custom headers pro všechny subrequesty.
+- Přehrávání živého streamu a VOD přes CUMIO gateway na TV.
+- Obnova tokenu po restartu TV.
+- Reálná revokace zařízení během aktivní playback session.
+
+## Test pyramid
+
+1. **Unit:** token state machine, parsování JSON, URL policy, HLS rewrite.
+2. **Contract:** OpenAPI/JSON Schema, kompatibilita klient/server.
+3. **Integration:** PostgreSQL, device auth, playback authorization, gateway.
+4. **Build:** TPK40 reproducible build, kontrola artefaktu a secrets.
+5. **Hardware:** instalace, pairing, kanály, EPG, HLS, seek, reconnect a dlouhé přehrávání na cílovém Samsung TV.
+
+## Hardware testovací checklist
+
+- [ ] Instalace podepsaného TPK40 balíčku na UE50RU7092.
+- [ ] Cold start bez sítě a sítě dostupné.
+- [ ] Pairing přes user code/QR.
+- [ ] Polling: pending, slow_down, expired, denied.
+- [ ] Access token expiry a refresh rotation.
+- [ ] Revokace zařízení z webu.
+- [ ] Načtení kanálů a EPG.
+- [ ] HLS master/variant/segment/key request.
+- [ ] Seek/Range.
+- [ ] Změna kanálu a cancel.
+- [ ] Výpadek Wi-Fi a obnovení.
+- [ ] Dlouhý playback soak test.
+- [ ] Kontrola logů na přítomnost secrets.
+
+## Evidence každého testu
+
+Zaznamenat: datum, commit SHA, firmware, model TV, build variant, přesný scénář, očekávaný výsledek, skutečný výsledek, log reference a stav PASS/FAIL/BLOCKED/NOT RUN.
+
+Nikdy nepoužívat PASS bez reprodukovatelného důkazu. Test, který nebyl spuštěn na skutečném televizoru, označit jako NOT RUN ON DEVICE.
