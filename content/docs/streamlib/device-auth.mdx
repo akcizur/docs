@@ -1,0 +1,68 @@
+---
+title: Přihlášení TV zařízení
+description: Návrh OAuth 2.0 Device Authorization Grant pro TV bez klávesnice.
+---
+
+# Přihlášení TV zařízení
+
+## Cíl
+
+Přihlásit UNIovio k CUMIO bez zadávání hesla na televizoru a bez sdílení webové cookie session. Doporučený standard je OAuth 2.0 Device Authorization Grant, RFC 8628: [datatracker.ietf.org/doc/html/rfc8628](https://datatracker.ietf.org/doc/html/rfc8628).
+
+RFC 8628 je navržen také pro zařízení s omezeným vstupem, například smart TV. Uživatel schválí zařízení na jiném zařízení s plnohodnotným prohlížečem.
+
+## Navrhovaný tok
+
+1. UNIovio požádá CUMIO o device authorization.
+2. CUMIO vrátí `device_code`, `user_code`, `verification_uri`, `expires_in` a `interval`.
+3. TV zobrazí krátký kód a QR/URL.
+4. Uživatel otevře ověřovací stránku na telefonu/PC, přihlásí se do CUMIO a schválí zařízení.
+5. TV polluje token endpoint podle serverem určeného intervalu.
+6. Po schválení TV obdrží krátkodobý access token a refresh token.
+7. Refresh token se při každém obnovení rotuje; předchozí token se zneplatní.
+8. Zařízení lze z účtu odvolat.
+
+## Návrh endpointů
+
+| Metoda | Endpoint | Účel |
+|---|---|---|
+| POST | `/api/v1/tv/device/authorize` | Vytvořit pairing session |
+| POST | `/api/v1/tv/device/token` | Polling a vydání tokenu |
+| POST | `/api/v1/tv/device/refresh` | Rotace refresh tokenu |
+| POST | `/api/v1/tv/device/revoke` | Odvolání zařízení/tokenu |
+| GET | `/api/v1/tv/bootstrap` | Konfigurace a capabilities |
+
+Jde o návrh, nikoliv o existující implementaci.
+
+## Odpovědi a stavy
+
+TV musí zpracovat minimálně:
+
+- `authorization_pending` – čekat a pokračovat v pollingu;
+- `slow_down` – prodloužit polling interval;
+- `expired_token` – pairing vypršel, vytvořit nový;
+- `access_denied` – uživatel odmítl autorizaci;
+- síťové chyby a timeouty – exponenciální backoff s limitem.
+
+## Token model
+
+Doporučený návrh:
+
+- kryptograficky náhodné opaque access/refresh tokeny;
+- ukládat pouze hash tokenů do PostgreSQL;
+- access token krátký (např. 5–15 minut);
+- refresh token delší, jednorázový a rotovaný;
+- při opakovaném použití starého refresh tokenu detekovat reuse a odvolat rodinu tokenů;
+- přístup omezit scopes a konkrétním zařízením;
+- nikdy nelogovat tokeny ani celé Authorization hlavičky.
+
+Konkrétní expirace jsou konfigurační rozhodnutí a musí být ověřeny proti UX a bezpečnostním testům.
+
+## Bezpečnostní oddělení
+
+Webové endpointy nadále používají `nmctv_session` cookie a same-origin ochranu. TV API používá bearer device token. Neodstraňovat `isSameOriginRequest` ze stávajících webových endpointů jen kvůli nativnímu TV klientovi.
+
+## Reference
+
+- [RFC 8628 – OAuth 2.0 Device Authorization Grant](https://datatracker.ietf.org/doc/html/rfc8628)
+- [RFC 9700 – OAuth 2.0 Security Best Current Practice](https://datatracker.ietf.org/doc/html/rfc9700) – bezpečnostní doporučení pro refresh tokeny veřejných klientů.
