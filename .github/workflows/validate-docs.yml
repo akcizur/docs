@@ -1,0 +1,35 @@
+name: Validate documentation
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - docs/streamlib-knowledgebase
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm install
+
+      - name: Generate Fumadocs MDX source and check TypeScript
+        run: npm run types:check
+
+      - name: Build static documentation
+        run: npm run build
