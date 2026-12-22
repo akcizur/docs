@@ -1,0 +1,103 @@
+---
+title: TV API kontrakt
+description: Návrh verzovaného JSON API a kompatibility klienta.
+---
+
+# TV API kontrakt
+
+## Zásady
+
+- Prefix `/api/v1/tv`.
+- JSON přes HTTPS.
+- UTC ISO-8601 pro časy.
+- Stabilní názvy polí a explicitní nullable/optional pravidla.
+- Cursor pagination pro velké katalogy a kanály.
+- Kompatibilita: nové nepovinné pole nesmí rozbít starší klient.
+- OpenAPI 3.1 jako lidsky čitelný kontrakt a JSON Schema pro validaci.
+- Příklady v této stránce jsou návrhové, nikoliv aktuální response payloady.
+
+## Navrhované zdroje
+
+| Endpoint | Účel |
+|---|---|
+| `POST /api/v1/tv/device/authorize` | Pairing zařízení |
+| `POST /api/v1/tv/device/token` | Získání tokenu |
+| `POST /api/v1/tv/device/refresh` | Obnova session |
+| `POST /api/v1/tv/device/revoke` | Revokace |
+| `GET /api/v1/tv/bootstrap` | Capabilities, konfigurace, verze |
+| `GET /api/v1/tv/channels` | Kanály a stránkování |
+| `GET /api/v1/tv/guide` | EPG pro časové okno |
+| `GET /api/v1/tv/catalogue` | Katalog filmů/seriálů |
+| `POST /api/v1/tv/playback-sessions` | Vytvoření playback session |
+| `GET /api/v1/tv/watch-progress` | Pokračování a progress |
+| `PUT /api/v1/tv/watch-progress/{mediaItemId}` | Uložení progress |
+
+## Návrh kanonických objektů
+
+### Channel
+
+```json
+{
+  "id": "opaque-id",
+  "name": "Channel name",
+  "number": 1,
+  "logo": "https://cdn.example/logo.png",
+  "group": "General",
+  "tvgId": "channel.example",
+  "stream": {
+    "playbackRequired": true
+  }
+}
+```
+
+Stream URL se v katalogovém objektu nevrací. Klient musí požádat o playback session.
+
+### Programme
+
+```json
+{
+  "id": "programme-id",
+  "channelId": "opaque-id",
+  "title": "Programme title",
+  "description": null,
+  "start": "2026-12-22T18:00:00Z",
+  "end": "2026-12-22T19:00:00Z"
+}
+```
+
+### Playback session
+
+```json
+{
+  "sessionId": "opaque-session-id",
+  "url": "https://media.example/session/short-lived",
+  "expiresAt": "2026-12-22T18:15:00Z",
+  "headers": {}
+}
+```
+
+Pole `url` a `headers` je pouze ilustrativní návrh. Finální podoba závisí na ověření Tizen Player HLS header chování.
+
+## Chybový formát
+
+Doporučený jednotný tvar:
+
+```json
+{
+  "error": {
+    "code": "authorization_pending",
+    "message": "Authorization is not complete.",
+    "retryAfter": 5
+  }
+}
+```
+
+Chybové kódy musí být stabilní; lidská zpráva nesmí být jediný podklad pro rozhodování klienta.
+
+## Verze a testy
+
+- Udržovat OpenAPI soubor v CUMIO.
+- Generovat/validovat JSON Schema v CI.
+- Přidat contract tests pro required fields, typy, enumy a error codes.
+- Testovat starší klient proti novému serveru.
+- Neprovádět breaking změny v rámci `v1`; pro breaking změnu založit `v2`.
