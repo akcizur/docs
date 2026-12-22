@@ -1,0 +1,59 @@
+---
+title: Deník rozhodnutí a změn
+description: Chronologický záznam zjištění, rozhodnutí a implementačních kroků.
+---
+
+# Deník rozhodnutí a změn
+
+Tento deník je chronologický. Nemění se zpětně tak, aby zakrýval původní stav; opravy se přidávají jako nové záznamy.
+
+## 2026-12-22 – Konsolidace technického auditu
+
+**Typ:** Audit / dokumentace  
+**Stav:** Zapsáno do znalostní báze
+
+### Zjištění
+
+- CUMIO má funkční webový základ s PostgreSQL, M3U/Xtream, XMLTV, katalogem, watch progress a HLS/media gateway.
+- CUMIO CI run 50557826523 prošel webovými a desktop kontrolami.
+- UNIovio je nativní Legacy klient a pro cílový Samsung Tizen 5.0 je správná cesta TPK40.
+- UNIovio import workflow neprokazuje sám o sobě kompletní TPK40 build.
+- C callback předává video hostu URL a headers, ale propagace headers do všech HLS child requests nebyla potvrzena.
+- Stávající CUMIO playback používá web cookie session; TV potřebuje oddělený device auth flow.
+- Dlouhé streamy vyžadují persistentní Node runtime/media gateway.
+
+### Rozhodnutí
+
+1. Zachovat CUMIO a UNIovio jako oddělené repozitáře a deployable komponenty.
+2. Pro TV login použít OAuth 2.0 Device Authorization Grant (RFC 8628).
+3. Zavést samostatné verzované TV API pod `/api/v1/tv`.
+4. Provider credentials a origin stream URL zůstanou v CUMIO.
+5. Ověřit HLS headers na skutečné TV před finálním rozhodnutím o signed URL.
+6. Pro dlouhé streamy preferovat persistentní Node/Docker/VPS media gateway.
+7. Zachovat GPL-3.0, upstream atribuce a existující Nuvio/Stremio účty.
+
+### Otevřené úkoly
+
+- [ ] Zkontrolovat kompletní implementaci `Abrir(url, cab)` v `tizen-tpk/Video.cs`.
+- [ ] Založit TPK40 build CI baseline.
+- [ ] Navrhnout a implementovat device authorization DB model a endpoints.
+- [ ] Definovat OpenAPI 3.1 a JSON Schema.
+- [ ] Implementovat UNIovio CUMIO provider adapter.
+- [ ] Ověřit pairing a HLS playback na UE50RU7092.
+
+### Omezení tohoto záznamu
+
+Tento zápis konsoliduje veřejný zdrojový audit a dokumentační návrh. V rámci tohoto kroku nebyl proveden lokální build, instalace na TV, commit do CUMIO/UNIovio ani implementace runtime funkcí. Zapsání dokumentace není potvrzením funkčnosti navržených funkcí.
+
+## Šablona nového záznamu
+
+Pro další záznam použít:
+
+- **Datum:**
+- **Typ:** Audit / Rozhodnutí / Implementace / Test / Incident
+- **Commit/PR:**
+- **Změna:**
+- **Důvod:**
+- **Důkazy:**
+- **Rizika:**
+- **Následující kroky:**
